@@ -1,0 +1,6 @@
+-keep class com.example.swiftjavasample.bindings.** { *; }
+-keep interface com.example.swiftjavasample.bindings.** { *; }
+
+# SwiftKitCore uses these JDK Flight Recorder annotations as metadata.
+-dontwarn jdk.jfr.Description
+-dontwarn jdk.jfr.Label

@@ -1,0 +1,4 @@
+[submodule "swift-java"]
+	path = Samples/swift-java-sample/swift-java
+	url = https://github.com/swiftlang/swift-java.git
+	branch = main
