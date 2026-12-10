@@ -9,7 +9,10 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.process.CommandLineArgumentProvider
 
 abstract class SwiftAndroidExtension {
     abstract val version: Property<String>
@@ -70,15 +73,13 @@ class SwiftAndroidPlugin : Plugin<Project> {
                             )
                         }
                     val unitTest = (variant as? HasHostTests)?.hostTests?.get(HostTestBuilder.UNIT_TEST_TYPE)
+                    unitTest?.sources?.jniLibs?.addGeneratedSourceDirectory(
+                        compileHostSwift,
+                        CompileSwiftHost::outputDirectory,
+                    )
                     unitTest?.configureTestTask { test ->
-                        val existingPath = test.systemProperties["java.library.path"]?.toString()
-                            ?: System.getProperty("java.library.path").orEmpty()
                         test.jvmArgumentProviders.add(
-                            SwiftHostJvmArguments(
-                                compileHostSwift.flatMap(CompileSwiftHost::outputDirectory),
-                                existingPath,
-                                test.javaLauncher.map { it.metadata.languageVersion.asInt() },
-                            )
+                            NativeAccessJvmArguments(test.javaLauncher.map { it.metadata.languageVersion.asInt() })
                         )
                     }
                 }
@@ -126,4 +127,12 @@ class SwiftAndroidPlugin : Plugin<Project> {
     private companion object {
         val STABLE_VERSION = Regex("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)")
     }
+}
+
+private class NativeAccessJvmArguments(
+    @get:Input
+    val javaVersion: Provider<Int>,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> =
+        if (javaVersion.get() >= 24) listOf("--enable-native-access=ALL-UNNAMED") else emptyList()
 }

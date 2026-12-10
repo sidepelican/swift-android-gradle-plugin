@@ -1,21 +1,15 @@
 package io.github.sidepelican.swiftandroid
 
 import org.gradle.api.DefaultTask
-import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
-import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.LocalState
 import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.process.ExecOperations
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
@@ -61,27 +55,6 @@ abstract class CompileSwiftHost @Inject constructor(
         fileSystemOperations.sync {
             from(library)
             into(outputDirectory)
-        }
-    }
-}
-
-internal class SwiftHostJvmArguments(
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    val libraryDirectory: Provider<Directory>,
-    @get:Input
-    val existingPath: String,
-    @get:Input
-    val javaVersion: Provider<Int>,
-) : CommandLineArgumentProvider {
-    override fun asArguments(): Iterable<String> {
-        val directory = libraryDirectory.get().asFile
-        if (!directory.isDirectory) return emptyList()
-        val libraryPath = listOf(directory.absolutePath, existingPath).filter { it.isNotEmpty() }
-            .joinToString(File.pathSeparator)
-        return buildList {
-            add("-Djava.library.path=$libraryPath")
-            if (javaVersion.get() >= 24) add("--enable-native-access=ALL-UNNAMED")
         }
     }
 }
